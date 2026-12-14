@@ -148,7 +148,7 @@ const PADRAO = {
   sassami: 'frango peito sem pele grelhado', 'file mignon': 'carne bovina file mingnon sem gordura grelhado',
   patinho: 'carne bovina patinho sem gordura grelhado', 'patinho moido': 'carne bovina patinho sem gordura grelhado',
   musculo: 'carne bovina musculo sem gordura cozido', maminha: 'carne bovina maminha grelhada', lagarto: 'carne bovina lagarto cozido',
-  alcatra: 'carne bovina miolo alcatra sem gordura grelhado', 'figado bovino': 'carne bovina figado grelhado', 'lombo suino': 'porco lombo assado',
+  alcatra: 'carne bovina miolo alcatra sem gordura grelhado', 'figado bovino': 'carne bovina figado grelhado', 'figado frango': 'frango figado grelhado', 'figado galinha': 'frango figado grelhado', 'lombo suino': 'porco lombo assado',
   'moela frango': 'frango moela cozida', moela: 'frango moela cozida', pera: 'pera williams crua', uva: 'uva italia crua',
   'molho tomate': 'tomate molho industrializado', 'abobora cabotia': 'abobora cabotian cozida', 'batata inglesa': 'batata inglesa cozida',
   'carne porco': 'porco lombo assado', 'ovo inteiro mexido': 'ovo galinha mexido', 'ovo inteiro': 'ovo galinha inteiro cozido',

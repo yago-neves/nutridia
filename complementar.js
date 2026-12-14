@@ -14,6 +14,9 @@ const COMPLEMENTAR = [
   { id: 'x_tilapia_cru', n: 'Tilápia, filé, cru', e: '🐟', g: 'prot', k: 96, p: 20.1, c: 0, f: 1.7, por: 120, src: 'USDA' },
   { id: 'x_tilapia_grel', n: 'Tilápia, filé, grelhado', e: '🐟', g: 'prot', k: 128, p: 26.2, c: 0, f: 2.7, por: 120, src: 'USDA' },
   { id: 'x_moela', n: 'Frango, moela, cozida', e: '🍗', g: 'prot', k: 154, p: 30.4, c: 0, f: 2.7, por: 120, src: 'USDA' },
+  // USDA SR Legacy 174491 (pan-fried, na frigideira) e 171061 (simmered, cozido em água). A TACO só tem o cru (t400).
+  { id: 'x_figado_frango_grel', n: 'Frango, fígado, grelhado', e: '🍗', g: 'prot', k: 172, p: 25.8, c: 1.1, f: 6.4, por: 100, src: 'USDA' },
+  { id: 'x_figado_frango_coz', n: 'Frango, fígado, cozido', e: '🍗', g: 'prot', k: 167, p: 24.5, c: 0.9, f: 6.5, por: 100, src: 'USDA' },
   { id: 'x_peito_peru', n: 'Peito de peru, fatiado, defumado', e: '🦃', g: 'prot', k: 105, p: 18, c: 3, f: 2.5, por: 30, src: 'Rótulo' },
   { id: 'x_ovo_mexido', n: 'Ovo, de galinha, mexido', e: '🍳', g: 'prot', k: 149, p: 10, c: 1.6, f: 11, por: 100, src: 'USDA' },
   { id: 'x_crepioca', n: 'Crepioca, ovo e goma de tapioca', e: '🫓', g: 'prot', k: 171, p: 9, c: 17.7, f: 6.9, por: 70, src: 'Rótulo' },
