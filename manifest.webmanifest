@@ -1,0 +1,10 @@
+{
+  "name": "NutriDia — refeições e calorias",
+  "short_name": "NutriDia",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ea1d2c",
+  "lang": "pt-BR",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

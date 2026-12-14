@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NutriDia — refeições e calorias</title>
+<meta name="theme-color" content="#ea1d2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --red:#ea1d2c; --red-d:#c3111e; --red-l:#fde8ea;
+  --ink:#3e3e3e; --ink-2:#717171; --line:#ececec; --bg:#fff; --soft:#f7f7f7;
+  --green:#50a773; --green-l:#e7f5ec; --amber:#f5a623;
+  --r:12px; --shadow:0 2px 10px rgba(0,0,0,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#eee;color:var(--ink);font:15px/1.35 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:76px}
+h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
+h2{font-size:18px;font-weight:800;letter-spacing:-.2px}
+h3{font-size:16px;font-weight:700}
+small,.muted{color:var(--ink-2);font-size:13px}
+.pad{padding:16px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* botões */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border-radius:8px;font-weight:700;background:var(--red);color:#fff;width:100%;transition:background .15s}
+.btn:active{background:var(--red-d)}
+.btn.ghost{background:#fff;color:var(--red);border:1px solid var(--line)}
+.btn.soft{background:var(--red-l);color:var(--red)}
+.btn.sm{height:36px;font-size:14px;width:auto;padding:0 14px}
+.btn .sp{display:flex;justify-content:space-between;width:100%}
+.link{color:var(--red);font-weight:700;font-size:14px}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+.icon-btn:active{background:var(--soft)}
+
+/* campos */
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:13px;color:var(--ink-2);margin-bottom:4px}
+.input{width:100%;height:48px;border:1px solid #dcdcdc;border-radius:8px;padding:0 14px;background:#fff;outline:none}
+.input:focus{border-color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.search{display:flex;align-items:center;gap:8px;height:44px;background:var(--soft);border-radius:8px;padding:0 12px;color:var(--ink-2)}
+.search input{border:0;background:none;outline:none;flex:1;height:100%;color:var(--ink)}
+
+/* login */
+.auth-hero{background:var(--red);color:#fff;padding:48px 24px 70px;text-align:center;position:relative;overflow:hidden}
+.auth-hero .logo{font-size:34px;font-weight:900;letter-spacing:-1px}
+.auth-hero .float{position:absolute;font-size:34px;opacity:.9}
+.auth-card{background:#fff;margin:-40px 16px 0;border-radius:16px;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,.12);position:relative}
+.tabs-auth{display:flex;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs-auth button{flex:1;padding:10px;font-weight:700;color:var(--ink-2);border-bottom:2px solid transparent}
+.tabs-auth button.on{color:var(--red);border-color:var(--red)}
+.err{color:var(--red);font-size:13px;min-height:18px;margin-bottom:6px}
+
+/* topo */
+.top{padding:14px 16px 8px;display:flex;align-items:center;gap:8px;position:sticky;top:0;background:#fff;z-index:5}
+.top .addr{font-size:12px;color:var(--ink-2)}
+.top .addr b{display:flex;align-items:center;gap:4px;color:var(--ink);font-size:15px}
+.top .addr b i{color:var(--red);font-style:normal;font-size:12px}
+
+/* banner resumo */
+.banner{margin:8px 16px 4px;border-radius:14px;background:linear-gradient(120deg,var(--red),#ff5a5f);color:#fff;padding:16px;display:flex;gap:16px;align-items:center;box-shadow:var(--shadow)}
+.ring{width:96px;height:96px;flex:none;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.05}
+.ring .c b{font-size:20px;font-weight:900}
+.ring .c small{color:#ffe;font-size:11px}
+.macros{flex:1;display:grid;gap:7px}
+.macro small{color:#fff;opacity:.9;display:flex;justify-content:space-between;font-size:12px}
+.bar{height:6px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:4px}
+
+/* carrossel categorias */
+.sec-t{display:flex;justify-content:space-between;align-items:center;padding:18px 16px 10px}
+.cats{display:flex;gap:14px;overflow-x:auto;padding:0 16px 4px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;width:68px;text-align:center;font-size:12px;font-weight:600;color:var(--ink)}
+.cat .ci{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;margin:0 auto 6px;transition:transform .15s}
+.cat:active .ci{transform:scale(.94)}
+.cat.on .ci{box-shadow:0 0 0 2px var(--red)}
+
+/* cards de refeição (estilo lista de lojas) */
+.meal{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.meal:active{background:var(--soft)}
+.meal .lg{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:26px;flex:none;background:#fff}
+.meal .meta{font-size:13px;color:var(--ink-2);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dot{width:3px;height:3px;border-radius:50%;background:#bbb;display:inline-block}
+.badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px}
+.badge.ok{background:var(--green-l);color:var(--green)}
+.badge.next{background:var(--red-l);color:var(--red)}
+.badge.off{background:var(--soft);color:var(--ink-2)}
+.kcal{color:var(--green);font-weight:700}
+
+/* página da refeição (estilo página da loja) */
+.store-h{padding:8px 8px 0;display:flex;align-items:center;gap:4px;position:sticky;top:0;background:#fff;z-index:5}
+.store-hero{text-align:center;padding:4px 16px 14px;border-bottom:8px solid var(--soft)}
+.store-hero .lg{width:72px;height:72px;font-size:36px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;margin:0 auto 8px}
+.toggle{position:relative;width:44px;height:26px;flex:none}
+.toggle input{opacity:0;width:0;height:0}
+.toggle i{position:absolute;inset:0;background:#d6d6d6;border-radius:20px;transition:.2s}
+.toggle i:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle input:checked+i{background:var(--red)}
+.toggle input:checked+i:before{transform:translateX(18px)}
+.pill-info{display:inline-flex;gap:10px;align-items:center;background:var(--soft);border-radius:20px;padding:6px 12px;font-size:13px;margin-top:8px}
+
+/* itens de cardápio */
+.dish{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;align-items:flex-start}
+.dish:active{background:var(--soft)}
+.dish .tx{flex:1;min-width:0}
+.dish .tx h3{font-weight:600;font-size:15px}
+.dish .tx p{font-size:13px;color:var(--ink-2);margin:3px 0 6px}
+.thumb{width:84px;height:84px;border-radius:10px;display:grid;place-items:center;font-size:44px;flex:none;position:relative;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.sm{width:56px;height:56px;font-size:30px;border-radius:8px}
+.plus{position:absolute;right:4px;bottom:4px;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--red);font-weight:900;font-size:18px;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line);font-size:13px;font-weight:600;background:#fff}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.grp-t{padding:18px 16px 6px;font-weight:800;font-size:17px}
+
+/* itens dentro da refeição */
+.it{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.it .tx{flex:1;min-width:0}
+.alts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.alt{font-size:12px;border:1px dashed #cfcfcf;border-radius:14px;padding:3px 9px;background:#fff;display:inline-flex;gap:4px;align-items:center}
+.alt:active{background:var(--soft)}
+.alt b{color:var(--red)}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;height:36px;flex:none}
+.qty button{width:32px;height:100%;color:var(--red);font-size:20px;font-weight:700}
+.qty span{min-width:48px;text-align:center;font-size:13px;font-weight:700}
+.empty{text-align:center;padding:36px 24px;color:var(--ink-2)}
+.empty .big{font-size:48px;margin-bottom:8px}
+
+/* barra fixa inferior (estilo "ver sacola") */
+.cta{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;width:calc(min(480px,100%) - 24px);z-index:20}
+.cta .btn{height:52px;box-shadow:0 6px 18px rgba(234,29,44,.35)}
+.cta .btn.done{background:var(--green);box-shadow:0 6px 18px rgba(80,167,115,.35)}
+
+/* navegação inferior */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);height:64px;background:#fff;border-top:1px solid var(--line);display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--ink-2);font-weight:600}
+.nav button .ni{font-size:22px;filter:grayscale(1);opacity:.6}
+.nav button.on{color:var(--ink)}
+.nav button.on .ni{filter:none;opacity:1}
+
+/* bottom sheet (estilo página de produto) */
+#sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);animation:fade .2s}
+.sh{position:relative;background:#fff;width:min(480px,100%);max-height:92vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;animation:up .25s ease-out}
+.sh-body{overflow-y:auto;flex:1}
+.sh-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.sh-hero{height:180px;display:grid;place-items:center;font-size:96px;border-radius:16px 16px 0 0;position:relative;overflow:hidden}
+.sh-hero img{width:100%;height:100%;object-fit:cover}
+.sh-x{position:absolute;top:10px;left:10px;width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:18px;box-shadow:var(--shadow);z-index:2}
+.compl-h{background:var(--soft);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.compl-h small{display:block}
+.tag{font-size:10px;font-weight:800;background:#717171;color:#fff;border-radius:4px;padding:3px 6px;text-transform:uppercase}
+.opt{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.ck{width:22px;height:22px;border-radius:6px;border:2px solid #cfcfcf;display:grid;place-items:center;flex:none;color:#fff;font-size:14px;font-weight:900}
+.opt.on .ck{background:var(--red);border-color:var(--red)}
+.nut{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 16px 16px}
+.nut div{background:var(--soft);border-radius:10px;padding:8px;text-align:center}
+.nut b{display:block;font-size:16px}
+.nut small{font-size:11px}
+
+/* toast */
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-120px);background:#3e3e3e;color:#fff;padding:12px 16px;border-radius:10px;z-index:99;transition:transform .25s;max-width:92vw;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast.on{transform:translateX(-50%) translateY(0)}
+
+.card{border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 16px 14px}
+.list-btn{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.list-btn .ic{font-size:22px;width:28px;text-align:center}
+
+/* opções da refeição */
+.op-chips .chip{height:auto;min-height:40px;padding:5px 14px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;max-width:240px;text-align:left}
+.op-chips .chip small{font-size:11px;font-weight:600;color:inherit;opacity:.8}
+.meta .opn{color:var(--red);font-weight:600}
+
+/* histórico */
+.hist{margin:0 16px 8px;border:1px solid var(--line,#eee);border-radius:14px;overflow:hidden}
+.hist-l{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:14px}
+.hist > .hist-l + .hist-l,.hist-dia + .hist-dia{border-top:1px solid var(--line,#eee)}
+.hist-dia{padding-bottom:10px}
+.hist-dia small{display:block;padding:0 12px;font-size:12px;line-height:1.4}
+.hist-d{min-width:78px;color:var(--ink-2);text-transform:capitalize}
+
+/* importar dieta */
+.imp-aviso{margin:0 16px 10px;padding:10px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px}
+.imp-m{padding:12px 16px 4px;border-top:8px solid var(--soft)}
+.imp-it{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.imp-it:last-child{border-bottom:0}
+.imp-it.sub{padding-left:24px}
+.imp-it.sub .thumb.sm{width:40px;height:40px;font-size:22px}
+.imp-it.off{opacity:.55}
+.imp-it.comp{padding-left:24px;border-top:0}
+.imp-it.sub.comp{padding-left:48px}
+.imp-it.comp .thumb.sm{width:40px;height:40px;font-size:22px}
+.imp-tg{display:block;font-size:13px;padding:2px 0 8px 66px}
+.imp-op{gap:8px;margin:2px 0 6px}
+.imp-op select{flex:1}
+.imp-sel{height:34px;padding:0 8px;font-size:13px;margin-top:3px}
+.imp-g{display:flex;align-items:center;gap:3px;flex:none}
+.imp-g input{width:62px;height:34px;padding:0 6px;text-align:right}
+.imp-k{width:46px;text-align:right;font-size:13px;flex:none}
+
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet" hidden></div>
+<div id="toast"></div>
+<script src="taco.js"></script>
+<script src="complementar.js"></script>
+<script src="foods.js"></script>
+<script src="importar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
