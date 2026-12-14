@@ -148,7 +148,8 @@ function atualizarRegistrosHoje() {
 // Reforço: opção temporária na refeição-alvo { temp: dia, volta: opção anterior, simples, cobre: [nomes] }.
 // No dia seguinte limparTemporarias() remove a opção e a refeição volta ao normal; o histórico guarda o retrato.
 const pulada = id => !!S.log[hojeKey()]?.[id]?.pulada;
-const seguintes = m => ordenadas().filter(x => x.id !== m.id && minutos(x.hora) > minutos(m.hora) && !feita(x.id) && !pulada(x.id) && x.items.length);
+// refeições que ainda vão acontecer hoje (horário não passou há mais de 30 min), depois de m
+const seguintes = m => ordenadas().filter(x => x.id !== m.id && minutos(x.hora) > minutos(m.hora) && minutos(x.hora) >= agoraMin() - 30 && !feita(x.id) && !pulada(x.id) && x.items.length);
 let CB = null;
 const combinador = () => (CB ||= Combinar.criar(food));
 function limparTemporarias() {
@@ -166,7 +167,8 @@ function limparTemporarias() {
 // candidata a aviso na Início: passou 1 h do horário, não feita, não pulada, há refeição depois
 function refeicaoPerdida() {
   const dispensadas = S.dispensa?.dia === hojeKey() ? S.dispensa.ids : [];
-  return ordenadas().find(m => m.items.length && !feita(m.id) && !pulada(m.id) && !dispensadas.includes(m.id)
+  // a mais recente primeiro: às 20h pergunta pelo Lanche das 17h, não pelo Café das 8h
+  return ordenadas().reverse().find(m => m.items.length && !feita(m.id) && !pulada(m.id) && !dispensadas.includes(m.id)
     && minutos(m.hora) + 60 <= agoraMin() && seguintes(m).length);
 }
 let comb = null;
