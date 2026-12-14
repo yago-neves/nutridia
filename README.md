@@ -114,3 +114,27 @@ Para ver o que o leitor entende de um arquivo de texto: `node tests/testar-parse
 - **Os dados ficam só no aparelho** (localStorage). O login separa usuários no mesmo navegador, mas não sincroniza entre dispositivos. Para ter contas reais é preciso um backend (ex.: Supabase Auth + tabelas `meals` e `items`).
 - **O lembrete só dispara com o app aberto**, em uma aba ou instalado como PWA. Ele confere o horário a cada 20 s e aceita até 10 min de atraso. Para avisar com o app fechado é preciso Web Push com servidor (VAPID).
 - Os valores nutricionais são aproximados. É uma ferramenta de acompanhamento, não substitui orientação de nutricionista.
+
+### Refeição pulada → combinada na próxima
+Uma hora depois do horário de uma refeição não marcada, a Início pergunta "Pulou o Lanche?", com três botões: **Juntar no Jantar**, **Comi sim** e **Agora não**. Na tela da refeição também há "Não vou comer esta refeição → juntar no …".
+
+A prévia mostra o que muda (por exemplo "Frango: 100 → 200 g", "+ Banana 65 g (do Lanche)"), as calorias e a proteína antes e depois, e quanto da refeição pulada foi coberto. Dá para escolher outra refeição do dia para receber o reforço.
+
+Ao aplicar, a refeição-alvo ganha a opção temporária **"Reforçada · cobre Lanche"**, válida só hoje. No dia seguinte ela some e a refeição volta à opção anterior. A refeição pulada fica no histórico como "Pulada · coberta no Jantar" e não soma calorias.
+
+Regras (`combinar.js`, sem IA e determinísticas; testes em `tests/combinar.test.js`):
+1. **Papel pelos macros:**
+   - proteína quando ≥35% das kcal vêm de proteína e o alimento tem ≥30 kcal/100 g;
+   - à vontade (não escala) quando tem <45 kcal/100 g, como salada e legumes;
+   - carboidrato quando ≥50% das kcal vêm de carboidrato;
+   - fruta.
+2. **Ordem:**
+   - primeiro repõe a proteína perdida, aumentando a proteína do alvo ou trazendo a da refeição pulada;
+   - depois o carboidrato, com o que falta de calorias;
+   - por fim a fruta ou outros itens, se couber.
+3. **Limites:**
+   - cada alimento vai no máximo ao dobro;
+   - a refeição vai no máximo a 1,5× o normal ou +300 kcal (o que for maior), nunca acima de 1.100 kcal;
+   - o que não couber é informado.
+
+Exemplo com o plano real: pulou o Lanche (vitamina, 286 kcal) e o Jantar tradicional vai de 311 para 598 kcal. Frango sobe de 100 para 200 g, batata de 180 para 305 g, e entra banana 65 g. A proteína vai de 38 para 72 g.

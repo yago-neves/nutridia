@@ -56,7 +56,7 @@ async function login(email, senha) {
 function entrarComo(email) {
   user = email; LS.set(K_SESS, email); idx = null;
   S = LS.get('nd:data:' + email, null) || novoUsuario(LS.get(K_USERS, {})[email]?.nome || 'Você');
-  S.meals.forEach(ligarOpcao);
+  S.meals.forEach(ligarOpcao); limparTemporarias();
   route = { tab: 'inicio', meal: null, addTo: null };
   render(); iniciarLembretes();
 }
@@ -125,10 +125,10 @@ const thumb = (f, cls = '') => `<div class="thumb ${cls}" style="background:${GR
 
 const meal = id => S.meals.find(m => m.id === id);
 const ordenadas = () => [...S.meals].sort((a, b) => minutos(a.hora) - minutos(b.hora));
-const feita = id => !!S.log[hojeKey()]?.[id];
+const feita = id => { const v = S.log[hojeKey()]?.[id]; return !!v && !v.pulada; };
 // S.log[dia][refeição] = retrato do que foi comido: { n, op, opId, k, p, c, f }.
 // Registros antigos eram só `true`: valem pelos itens atuais da refeição (melhor estimativa).
-const opCurta = n => (n || '').split(/\s+[—–-]\s+/)[0];
+const opCurta = n => (n || '').split(/\s+[—–·-]\s+/)[0];
 const registro = m => {
   const o = m.opcoes?.[m.op], t = somar(m.items);
   return { n: m.n, op: o ? (o.n || `Opção ${m.op + 1}`) : null, opId: o?.id || null, k: r0(t.k), p: +t.p.toFixed(1), c: +t.c.toFixed(1), f: +t.f.toFixed(1) };
@@ -140,7 +140,88 @@ const consumoHoje = () => consumoDia(hojeKey());
 // hoje acompanha as edições (trocar opção, mudar gramas); dias passados ficam congelados
 function atualizarRegistrosHoje() {
   const dia = S.log?.[hojeKey()]; if (!dia) return;
-  for (const id of Object.keys(dia)) { const m = meal(id); if (m) dia[id] = registro(m); }
+  for (const id of Object.keys(dia)) { const m = meal(id); if (m && !dia[id]?.pulada) dia[id] = registro(m); }
+}
+
+// ---------- refeição pulada → combinada na próxima (regras em combinar.js) ----------
+// Pulada: S.log[hoje][id] = { n, pulada: true, cobertaPor, k: 0… } (não soma calorias, não conta como feita).
+// Reforço: opção temporária na refeição-alvo { temp: dia, volta: opção anterior, simples, cobre: [nomes] }.
+// No dia seguinte limparTemporarias() remove a opção e a refeição volta ao normal; o histórico guarda o retrato.
+const pulada = id => !!S.log[hojeKey()]?.[id]?.pulada;
+const seguintes = m => ordenadas().filter(x => x.id !== m.id && minutos(x.hora) > minutos(m.hora) && !feita(x.id) && !pulada(x.id) && x.items.length);
+let CB = null;
+const combinador = () => (CB ||= Combinar.criar(food));
+function limparTemporarias() {
+  let mudou = false;
+  for (const m of S.meals) {
+    const k = m.opcoes?.findIndex(o => o.temp && o.temp !== hojeKey()) ?? -1;
+    if (k < 0) continue;
+    const o = m.opcoes[k]; m.opcoes.splice(k, 1); mudou = true;
+    if (m.op === k) m.op = Math.min(o.volta ?? 0, m.opcoes.length - 1); else if (m.op > k) m.op--;
+    if (o.simples && m.opcoes.length === 1) { m.items = m.opcoes[0].items; delete m.opcoes; }
+    ligarOpcao(m);
+  }
+  if (mudou) save();
+}
+// candidata a aviso na Início: passou 1 h do horário, não feita, não pulada, há refeição depois
+function refeicaoPerdida() {
+  const dispensadas = S.dispensa?.dia === hojeKey() ? S.dispensa.ids : [];
+  return ordenadas().find(m => m.items.length && !feita(m.id) && !pulada(m.id) && !dispensadas.includes(m.id)
+    && minutos(m.hora) + 60 <= agoraMin() && seguintes(m).length);
+}
+let comb = null;
+function openCombinar(perdidaId, alvoId) {
+  const m = meal(perdidaId), alvos = seguintes(m);
+  if (!alvos.length) return toast('Não há refeição depois desta hoje para juntar');
+  const alvo = alvos.find(x => x.id === alvoId) || alvos[0];
+  comb = { m, alvo, plano: combinador().planejar({ n: m.n, items: m.items }, { n: alvo.n, items: alvo.items }) };
+  const html = combinarHtml();
+  if (sheet?.type === 'combinar') updateSheet(html); else { sheet = { type: 'combinar' }; openSheet(html); }
+}
+function combinarHtml() {
+  const { m, alvo, plano: P } = comb, alvos = seguintes(m);
+  const pc = (a, b) => b > 0 ? Math.min(100, r0(a / b * 100)) : 100;
+  const linha = x => x.tipo === 'novo'
+    ? `<li><b>+ ${esc(x.nome)}</b> ${x.g} g${x.mais.map(c => ` + ${esc(c.nome)} ${c.g} g`).join('')} <small class="muted">(do ${esc(x.de)})</small></li>`
+    : `<li>${esc(x.nome)}: ${x.de} → <b>${x.para} g</b>${x.mais.map(c => ` + ${esc(c.nome)}: ${c.de} → <b>${c.para} g</b>`).join('')}</li>`;
+  return `
+  <div class="sh-body">
+    <div class="pad row"><h2 class="grow">Juntar refeições</h2><button type="button" class="icon-btn" data-a="closeSheet" aria-label="Fechar">✕</button></div>
+    <div class="pad" style="padding-top:0">
+      <p class="muted">Você pulou ${esc(m.e)} <b>${esc(m.n)}</b> (${r0(P.perdida.k)} kcal, ${r0(P.perdida.p)} g de proteína). O app reforça a próxima refeição <b>só hoje</b>, sem mudar o seu plano.</p>
+      ${alvos.length > 1 ? `<label class="row imp-op" style="margin-top:12px"><small>Cobrir no</small><select class="input imp-sel" data-in="combAlvo">${alvos.map(x => `<option value="${x.id}" ${x.id === alvo.id ? 'selected' : ''}>${esc(x.n)} · ${esc(x.hora)}</option>`).join('')}</select></label>` : ''}
+      <div class="comb-res">
+        <div><small>${esc(alvo.n)}</small><b>${r0(P.antes.k)} → ${r0(P.depois.k)} kcal</b></div>
+        <div><small>Proteína</small><b>${r0(P.antes.p)} → ${r0(P.depois.p)} g</b></div>
+      </div>
+      <p style="margin:4px 0 10px">Cobre <b>${pc(P.cobre.p, P.perdida.p)}%</b> da proteína e <b>${pc(P.cobre.k, P.perdida.k)}%</b> das calorias do ${esc(m.n)}.</p>
+      ${P.mudancas.length ? `<ul class="comb-l">${P.mudancas.map(linha).join('')}</ul>` : `<p class="muted">Não deu para reforçar: ${esc(alvo.n)} já está no limite.</p>`}
+      ${P.foraK > 20 ? `<p class="muted" style="font-size:13px">${P.foraK} kcal ficaram de fora para o ${esc(alvo.n)} não passar de ${P.teto} kcal.</p>` : ''}
+      <p class="muted" style="font-size:12px;margin-top:12px">Regra: primeiro repõe a proteína, depois o carboidrato e por fim a fruta. Cada alimento vai no máximo ao dobro, e a refeição no máximo a 1,5× o normal (ou +300 kcal), nunca acima de 1.100 kcal. Salada e legumes não mudam. É uma estimativa: combine com sua nutricionista quanto pode ir numa refeição só.</p>
+    </div>
+  </div>
+  <div class="sh-foot">
+    <button class="btn ghost sm" data-a="closeSheet" style="height:48px">Cancelar</button>
+    <button class="btn" data-a="combAplicar" ${P.mudancas.length ? '' : 'disabled'}><span class="sp"><span>Usar no ${esc(alvo.n)} hoje</span><span>${r0(P.depois.k)} kcal</span></span></button>
+  </div>`;
+}
+function aplicarCombinacao() {
+  const { m, alvo, plano: P } = comb, k = hojeKey();
+  const itens = P.itens.map(it => ({ ...it, id: uid() }));
+  const atual = alvo.opcoes?.[alvo.op];
+  if (atual?.temp === k) {                       // já reforçada hoje: acumula
+    atual.items = itens; atual.cobre = [...(atual.cobre || []), m.n];
+    atual.n = `Reforçada · cobre ${atual.cobre.join(' e ')}`;
+  } else {
+    const simples = !alvo.opcoes;
+    if (simples) alvo.opcoes = [{ id: uid(), n: 'Normal', items: alvo.items }];
+    alvo.opcoes.push({ id: uid(), n: `Reforçada · cobre ${m.n}`, items: itens, temp: k, volta: simples ? 0 : alvo.op, simples, cobre: [m.n] });
+    alvo.op = alvo.opcoes.length - 1;
+  }
+  ligarOpcao(alvo);
+  (S.log[k] ||= {})[m.id] = { n: m.n, pulada: true, cobertaPor: alvo.n, k: 0, p: 0, c: 0, f: 0 };
+  save(); closeSheet(); comb = null; irPara({ meal: alvo.id });
+  toast(`${alvo.n} reforçado para cobrir o ${m.n}`);
 }
 const diaTxt = key => new Date(key + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
 const diasAtras = n => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return hojeKey(d); });
@@ -148,6 +229,7 @@ const diasAtras = n => Array.from({ length: n }, (_, i) => { const d = new Date(
 // ---------- render ----------
 function render() {
   if (!user) return renderAuth('entrar');
+  limparTemporarias();                 // virou o dia com o app aberto: reforço de ontem sai
   let html;
   if (route.meal && meal(route.meal)) html = viewMeal(meal(route.meal));
   else if (route.tab === 'alimentos') html = viewAlimentos();
@@ -195,12 +277,13 @@ function viewInicio() {
   const alvo = { p: p.meta * .25 / 4, c: p.meta * .5 / 4, f: p.meta * .25 / 9 };
   const bar = (l, v, a) => `<div class="macro"><small><span>${l}</span><span>${r0(v)}/${r0(a)}g</span></small><div class="bar"><i style="width:${Math.min(100, v / a * 100)}%"></i></div></div>`;
   const restam = p.meta - dia.k;
-  const prox = meals.find(m => !feita(m.id) && minutos(m.hora) >= agoraMin() - 30);
+  const prox = meals.find(m => !feita(m.id) && !pulada(m.id) && minutos(m.hora) >= agoraMin() - 30);
+  const perdida = refeicaoPerdida(), alvoP = perdida && seguintes(perdida)[0];
   const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
   const rows = meals.map(m => {
     const t = somar(m.items), ok = feita(m.id);
-    const badge = ok ? '<span class="badge ok">✓ Feita</span>' : m === prox ? '<span class="badge next">Próxima</span>' : minutos(m.hora) < agoraMin() ? '<span class="badge off">Pendente</span>' : '';
+    const badge = ok ? '<span class="badge ok">✓ Feita</span>' : pulada(m.id) ? '<span class="badge off">Pulada</span>' : m === prox ? '<span class="badge next">Próxima</span>' : minutos(m.hora) < agoraMin() ? '<span class="badge off">Pendente</span>' : '';
     return `<button class="meal" data-a="openMeal" data-m="${m.id}">
       <div class="lg">${esc(m.e)}</div>
       <div class="grow">
@@ -231,6 +314,13 @@ function viewInicio() {
   <p class="muted" style="padding:6px 16px 0">${esc(hoje[0].toUpperCase() + hoje.slice(1))} · planejado ${r0(plano.k)} kcal</p>
   <div class="sec-t"><h2>Categorias</h2></div>
   <div class="cats">${Object.entries(GRUPOS).map(([k, g]) => `<button class="cat" data-a="cat" data-c="${k}"><div class="ci" style="background:${g.cor}">${g.e}</div>${g.nome}</button>`).join('')}</div>
+  ${perdida ? `<div class="card comb-av">
+    <h3>${esc(perdida.e)} Pulou o ${esc(perdida.n)} (${esc(perdida.hora)})?</h3>
+    <p class="muted" style="margin:4px 0 10px">Dá para cobrir no ${esc(alvoP.n)}: o app reforça a refeição só hoje, priorizando a proteína.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="combinar" data-m="${perdida.id}">Juntar no ${esc(alvoP.n)}</button>
+      <button class="btn ghost sm" data-a="toggleFeita" data-m="${perdida.id}">Comi sim</button>
+      <button class="link" data-a="dispensar" data-m="${perdida.id}" style="font-size:13px">Agora não</button></div>
+  </div>` : ''}
   <div class="sec-t"><h2>Suas refeições</h2><span class="row" style="gap:14px"><button class="link" data-a="importar">📄 Importar dieta</button><button class="link" data-a="editMeal">+ Nova</button></span></div>
   ${rows || `<div class="empty"><div class="big">🍽️</div>Nenhuma refeição. Crie a primeira ou importe o plano do seu nutricionista.</div>`}
   <div style="height:16px"></div>`;
@@ -286,7 +376,9 @@ function viewMeal(m) {
   <div class="sec-t"><h2>Itens</h2><button class="link" data-a="addFoodTo" data-m="${m.id}">+ Adicionar</button></div>
   ${items || `<div class="empty"><div class="big">🥗</div>Nenhum alimento nesta refeição.<br><br><button class="btn soft sm" data-a="addFoodTo" data-m="${m.id}" style="margin:0 auto">Escolher alimentos</button></div>`}
   ${hist.length ? `<div class="sec-t"><h2>Últimos dias</h2><small>o que você comeu</small></div>
-  <div class="hist">${hist.slice(0, 7).map(([d, r]) => `<div class="hist-l"><span class="hist-d">${d === hojeKey() ? 'hoje' : esc(diaTxt(d))}</span><span class="grow ell">${r.op ? esc(r.op) : 'Feita'}</span><span class="kcal">${r.k} kcal</span></div>`).join('')}</div>` : ''}
+  <div class="hist">${hist.slice(0, 7).map(([d, r]) => `<div class="hist-l"><span class="hist-d">${d === hojeKey() ? 'hoje' : esc(diaTxt(d))}</span><span class="grow ell">${r.pulada ? `Pulada${r.cobertaPor ? ` · coberta no ${esc(r.cobertaPor)}` : ''}` : r.op ? esc(r.op) : 'Feita'}</span><span class="kcal">${r.pulada ? '–' : r.k + ' kcal'}</span></div>`).join('')}</div>` : ''}
+  ${pulada(m.id) ? `<div class="card comb-av"><b>Você pulou esta refeição hoje</b>${S.log[hojeKey()][m.id].cobertaPor ? ` · coberta no ${esc(S.log[hojeKey()][m.id].cobertaPor)}` : ''}<br><button class="link" data-a="desfazerPulo" data-m="${m.id}" style="font-size:13px">Desfazer</button></div>`
+    : !ok && m.items.length && seguintes(m).length ? `<div class="pad" style="padding-top:0"><button class="link" data-a="combinar" data-m="${m.id}" style="font-size:14px">😕 Não vou comer esta refeição → juntar no ${esc(seguintes(m)[0].n)}</button></div>` : ''}
   <div style="height:90px"></div>
   ${m.items.length ? `<div class="cta"><button class="btn ${ok ? 'done' : ''}" data-a="toggleFeita" data-m="${m.id}"><span class="sp"><span>${ok ? '✓ Refeição feita — desfazer' : 'Marcar como feita'}</span><span>${r0(t.k)} kcal</span></span></button></div>` : ''}`;
 }
@@ -430,7 +522,7 @@ function viewPerfil() {
     <div class="hist">${dias.map(d => {
       const regs = Object.entries(S.log[d]).map(([id, v]) => lerRegistro(v, id)), k = r0(consumoDia(d).k);
       return `<div class="hist-dia"><div class="hist-l"><span class="hist-d"><b>${d === hojeKey() ? 'Hoje' : esc(diaTxt(d))}</b></span><span class="grow"></span><span class="kcal">${k} / ${p.meta} kcal</span></div>
-        <small class="muted">${regs.map(r => esc(r.n) + (r.op ? ` (${esc(opCurta(r.op))})` : '')).join(' · ')}</small></div>`;
+        <small class="muted">${regs.map(r => esc(r.n) + (r.pulada ? ' (pulada)' : r.op ? ` (${esc(opCurta(r.op))})` : '')).join(' · ')}</small></div>`;
     }).join('')}</div>`;
   })()}
 
@@ -673,9 +765,13 @@ const ACT = {
     if (m.opcoes.length === 1) { m.items = m.opcoes[0].items; delete m.opcoes; }   // sobrou uma: volta a ser refeição simples
     ligarOpcao(m); save(); render(); toast('Opção excluída');
   },
+  combinar: d => openCombinar(d.m),
+  combAplicar: () => comb && aplicarCombinacao(),
+  dispensar: d => { const k = hojeKey(); if (S.dispensa?.dia !== k) S.dispensa = { dia: k, ids: [] }; S.dispensa.ids.push(d.m); save(); render(); },
+  desfazerPulo: d => { delete S.log[hojeKey()][d.m]; save(); render(); toast('Desfeito. O reforço da outra refeição continua; troque a opção lá se quiser.'); },
   toggleFeita: d => {
     const k = hojeKey(); S.log[k] ||= {};
-    if (S.log[k][d.m]) delete S.log[k][d.m]; else S.log[k][d.m] = registro(meal(d.m));
+    if (feita(d.m)) delete S.log[k][d.m]; else S.log[k][d.m] = registro(meal(d.m));   // marcar feita também desfaz "pulada"
     save(); render(); if (feita(d.m)) toast('Boa! Refeição registrada ✓');
   },
   // sheet de alimento
@@ -853,6 +949,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
+  if (d.in === 'combAlvo' && comb) return openCombinar(comb.m.id, t.value);
   if (imp && sheet?.type === 'import') {
     if (d.in === 'impFile' && t.files[0]) return impArquivo(t.files[0]);
     if (d.in === 'impF') { impItem(d).f = t.value || null; return updateSheet(importSheetHtml()); }

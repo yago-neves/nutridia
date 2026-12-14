@@ -1,6 +1,6 @@
 // Service worker: cache offline do app + clique na notificação abre a refeição
-const CACHE = 'nutridia-v8';
-const ARQUIVOS = ['./', 'index.html', 'app.js', 'taco.js', 'complementar.js', 'foods.js', 'importar.js', 'icon.svg', 'manifest.webmanifest'];
+const CACHE = 'nutridia-v9';
+const ARQUIVOS = ['./', 'index.html', 'app.js', 'taco.js', 'complementar.js', 'foods.js', 'importar.js', 'combinar.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
