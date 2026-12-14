@@ -1,5 +1,11 @@
 # NutriDia — gerenciador de refeições e calorias
 
+**No ar:** https://yago-neves.github.io/nutridia/ (GitHub Pages, publica sozinho a cada `git push` na `main`). Código: https://github.com/yago-neves/nutridia
+
+Para testar no celular: abra o link no Chrome e use "Adicionar à tela inicial". Os dados ficam só no aparelho, no localStorage; não há servidor.
+
+O exemplo com a estrutura de um plano real fica em `tests/privado/`, fora do git. Sem ele, o teste correspondente é pulado.
+
 PWA em HTML/JS puro (sem build, sem dependências). O visual segue a linguagem de apps de delivery: vermelho forte, carrossel de categorias com ícones redondos, cardápio com foto à direita e botão "+", bottom sheet de produto com "complementos" e botão fixo "Adicionar • X kcal". Nome e logo são próprios, sem marca de terceiros.
 
 ## Rodar
